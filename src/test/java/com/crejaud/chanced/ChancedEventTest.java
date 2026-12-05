@@ -3,6 +3,7 @@ package com.crejaud.chanced;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.awt.image.BufferedImage;
 import org.junit.Test;
@@ -91,7 +92,7 @@ public class ChancedEventTest
 		String template = ChancedConfig.DEFAULT_DISCORD_TEMPLATE;
 
 		// WHEN building the webhook payload
-		JsonObject embed = embed(DiscordNotifier.payload(SCURRIUS, template, true, "Powered by Chanced",
+		JsonObject embed = embed(DiscordNotifier.payload(SCURRIUS, template, true, null, "Powered by Chanced",
 			ChancedConfig.DEFAULT_FOOTER_ICON));
 
 		// THEN the embed has the bolded headline, the detail fields, the screenshot and the footer
@@ -104,13 +105,29 @@ public class ChancedEventTest
 	}
 
 	@Test
+	public void discordEmbedNamesTheSavedReport()
+	{
+		// GIVEN a debug report saved on the player's computer for this chance
+		String reportName = "2026-12-05_14-32-07-scurrius.json";
+
+		// WHEN building the webhook payload
+		JsonObject embed = embed(DiscordNotifier.payload(SCURRIUS, "x", false, reportName, null, null));
+
+		// THEN the last field names the file, so the player can find it
+		JsonArray fields = embed.getAsJsonArray("fields");
+		JsonObject last = fields.get(fields.size() - 1).getAsJsonObject();
+		assertEquals(EMBED_FIELDS + 1, fields.size());
+		assertEquals("`" + reportName + "`", last.get("value").getAsString());
+	}
+
+	@Test
 	public void emptyFooterTextSendsNoFooter()
 	{
 		// GIVEN blank footer text and no screenshot
 		String footerText = " ";
 
 		// WHEN building the webhook payload
-		JsonObject embed = embed(DiscordNotifier.payload(SCURRIUS, "x", false, footerText,
+		JsonObject embed = embed(DiscordNotifier.payload(SCURRIUS, "x", false, null, footerText,
 			ChancedConfig.DEFAULT_FOOTER_ICON));
 
 		// THEN there is no footer and no image

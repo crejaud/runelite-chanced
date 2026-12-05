@@ -4,7 +4,11 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.inject.Provides;
+import java.awt.Toolkit;
+import java.awt.datatransfer.StringSelection;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -14,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.stream.Collectors;
 import javax.inject.Inject;
 import javax.sound.sampled.LineUnavailableException;
 import javax.sound.sampled.UnsupportedAudioFileException;
@@ -159,7 +164,7 @@ public class ChancedPlugin extends Plugin
 
 	private void updateRecording()
 	{
-		boolean on = config.discordEnabled() && config.attachDebugReport();
+		boolean on = config.saveDebugReports();
 		if (!on)
 		{
 			recorder.clear();
@@ -204,6 +209,16 @@ public class ChancedPlugin extends Plugin
 			configManager.setConfiguration(ChancedConfig.GROUP, ChancedConfig.OPEN_SOUND_FOLDER, false);
 			showSoundFolder();
 		}
+		else if (ChancedConfig.COPY_LAST_REPORT.equals(event.getKey()))
+		{
+			configManager.setConfiguration(ChancedConfig.GROUP, ChancedConfig.COPY_LAST_REPORT, false);
+			executor.execute(this::copyLastReport);
+		}
+		else if (ChancedConfig.SHOW_REPORTS_FOLDER.equals(event.getKey()))
+		{
+			configManager.setConfiguration(ChancedConfig.GROUP, ChancedConfig.SHOW_REPORTS_FOLDER, false);
+			executor.execute(this::showReportsFolder);
+		}
 	}
 
 	private void sendTestDiscord()
@@ -220,7 +235,7 @@ public class ChancedPlugin extends Plugin
 			return;
 		}
 		ChancedEvent event = testEvent();
-		discord.send(event, config.discordTemplate(), webhooks, config.sendScreenshot(), debugReport(event),
+		discord.send(event, config.discordTemplate(), webhooks, config.sendScreenshot(), saveDebugReport(event),
 			DiscordNotifier.Delivery.from(config));
 		chat("Chanced: sent a test message to Discord.");
 	}
@@ -718,11 +733,84 @@ public class ChancedPlugin extends Plugin
 		{
 			playSound();
 		}
+		String reportName = saveDebugReport(event);
 		String webhooks = config.webhookUrl();
 		if (config.discordEnabled() && webhooks != null && !webhooks.trim().isEmpty())
 		{
-			discord.send(event, config.discordTemplate(), webhooks, config.sendScreenshot(), debugReport(event),
+			discord.send(event, config.discordTemplate(), webhooks, config.sendScreenshot(), reportName,
 				DiscordNotifier.Delivery.from(config));
+		}
+	}
+
+	/** Saves the debug report to a file on this computer, off the client thread; returns its name, or null. */
+	private String saveDebugReport(ChancedEvent event)
+	{
+		String report = debugReport(event);
+		if (report == null)
+		{
+			return null;
+		}
+		String name = DebugReports.fileName(LocalDateTime.now(), event.getSource());
+		executor.execute(() ->
+		{
+			try
+			{
+				DebugReports.save(getPluginDirectory(), name, report);
+			}
+			catch (IOException | RuntimeException e)
+			{
+				log.debug("Could not save the debug report", e);
+				clientThread.invoke(() -> chat("Chanced: could not save the debug report."));
+			}
+		});
+		chat("Chanced: saved debug report " + name + ".");
+		return name;
+	}
+
+	/** Puts the newest report's text on the clipboard. Pasted into Discord, a long text becomes a file. */
+	private void copyLastReport()
+	{
+		String message;
+		try
+		{
+			Filepath latest = DebugReports.latest(getPluginDirectory());
+			if (latest == null)
+			{
+				message = "Chanced: no debug reports yet. Turn on Save debug reports first.";
+			}
+			else
+			{
+				String text;
+				try (BufferedReader reader = latest.openBufferedReader())
+				{
+					text = reader.lines().collect(Collectors.joining("\n"));
+				}
+				Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(text), null);
+				message = "Chanced: copied " + latest.getFileName() + ". Paste it into a Discord message to the plugin "
+					+ "author.";
+			}
+		}
+		catch (IOException | RuntimeException e)
+		{
+			log.debug("Could not copy the debug report", e);
+			message = "Chanced: could not copy the debug report.";
+		}
+		log.debug("{}", message);
+		String chatMessage = message;
+		clientThread.invoke(() -> chat(chatMessage));
+	}
+
+	/** Posts the reports folder's path in chat: plugins may not open it, as that starts a process. */
+	private void showReportsFolder()
+	{
+		try
+		{
+			String message = "Chanced: debug reports are in " + DebugReports.folder(getPluginDirectory());
+			clientThread.invoke(() -> chat(message));
+		}
+		catch (IOException | RuntimeException e)
+		{
+			log.debug("Could not create the reports folder", e);
 		}
 	}
 

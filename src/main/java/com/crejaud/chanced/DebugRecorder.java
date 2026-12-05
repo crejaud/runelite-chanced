@@ -12,8 +12,8 @@ import java.util.Set;
 import net.runelite.api.coords.WorldPoint;
 
 /**
- * Keeps the last {@value #KEEP_TICKS} ticks of what the plugin saw, for the debug report attached
- * to a Discord message. Events marked {@code "m": true} are the matcher's raw inputs, what the
+ * Keeps the last {@value #KEEP_TICKS} ticks of what the plugin saw, for the debug report saved
+ * on the player's computer after an alert. Events marked {@code "m": true} are the matcher's raw inputs, what the
  * client showed before any decision, so a test replays a report through {@link HitMatcher} and
  * re-runs every decision; the rest are clues for a person reading it.
  * It holds no other player's name, no estimate of their gear and no public chat, so a replayed

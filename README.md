@@ -61,7 +61,7 @@ flowchart TD
 
 ## Settings
 
-<img src="docs/settings.png" alt="Chanced settings" width="243">
+<img src="docs/settings.png" alt="Chanced settings" width="230">
 
 Hover a setting in RuneLite for its description. The *Send test* checkboxes untick themselves after sending. The sound
 plays at its own volume, even with game sound effects muted; find sound IDs in the OSRS Wiki's
@@ -91,10 +91,18 @@ The chat and Discord messages replace these with the chance's details:
 
 - OSRS Wiki API: one download of monster max hits per day.
 - Your Discord webhook, only when Discord is enabled.
-- *Attach debug report* (Discord section, off by default) adds `chanced-debug.json.gz` to each Discord message: what
-  Chanced saw in the last minute (your HP, prayers, gear and position, hits on you, attacks, projectiles and hazards
-  near you, game messages). It holds no other player's name and goes only to your webhook. Send it with a GitHub
-  issue when an alert was wrong.
+- Nothing else. Debug reports stay on your computer.
+
+## Debug reports
+
+When an alert was wrong, a debug report shows the plugin author why. Turn on *Save debug reports* (Debug reports
+section, off by default). After each alert, Chanced saves what it saw in the last minute to
+`.runelite/plugin-data/chanced/reports/<time>-<source>.json`, and keeps the newest 200 (about 4 MB at most).
+A report holds your HP, prayers, gear and position, hits on you, and attacks, projectiles, hazards and game messages
+near you. The chat line and the Discord message name the file.
+
+To send one, tick *Copy last report* and paste it into a Discord message to the plugin author: Discord turns it into
+a file. *Show reports folder* prints the folder's path in chat, for an older report.
 
 ## Development
 
@@ -104,7 +112,7 @@ The chat and Discord messages replace these with the chance's details:
 ./gradlew --init-script config/checkstyle/checkstyle.gradle checkstyleMain checkstyleTest   # RuneLite code style
 ```
 
-A debug report from a wrong alert becomes a test: save the `chanced-debug.json.gz` as-is in
+A debug report from a wrong alert becomes a test: gzip it (a pasted `message.txt` is the same JSON) into
 `src/test/resources/reports/<name>.json.gz`, with `<name>.expect.json` next to it holding
 `{"chanceTicks": [], "note": "what really happened"}` (the ticks that really were chances).
 `ReportFixturesTest` replays it through the matcher.

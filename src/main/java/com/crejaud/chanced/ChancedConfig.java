@@ -15,8 +15,9 @@ public interface ChancedConfig extends Config
 	String WEBHOOK_WARNING = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers";
 	String TEST_CHAT = "testChat";
 	String TEST_DISCORD = "testDiscord";
-	String ATTACH_DEBUG_REPORT = "attachDebugReport";
-	String DEBUG_REPORT_FILE = "chanced-debug.json.gz";
+	String SAVE_DEBUG_REPORTS = "saveDebugReports";
+	String COPY_LAST_REPORT = "copyLastReport";
+	String SHOW_REPORTS_FOLDER = "showReportsFolder";
 	String TEST_SOUND = "testSound";
 	String OPEN_SOUND_LIST = "openSoundList";
 	String SOUND_LIST_URL = "https://oldschool.runescape.wiki/w/List_of_in-game_sound_IDs";
@@ -57,6 +58,10 @@ public interface ChancedConfig extends Config
 
 	@ConfigSection(name = "Leagues", description = "Seasonal worlds such as Leagues", position = 30)
 	String leaguesSection = "leagues";
+
+	@ConfigSection(name = "Debug reports", description = "Files for bug reports about wrong alerts", position = 35,
+		closedByDefault = true)
+	String debugSection = "debug";
 
 	@ConfigSection(name = "Advanced", description = "Webhook delivery and embed details", position = 40,
 		closedByDefault = true)
@@ -253,21 +258,6 @@ public interface ChancedConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = ATTACH_DEBUG_REPORT,
-		name = "Attach debug report",
-		description = "Attach " + DEBUG_REPORT_FILE + " to each Discord message: what Chanced saw in the last minute "
-			+ "(your HP, prayers, gear and position, hits on you, attacks, projectiles and hazards near you, game "
-			+ "messages). Send it to the plugin author when an alert was wrong. It holds no other player's name and "
-			+ "goes only to your webhook",
-		section = discordSection,
-		position = 15
-	)
-	default boolean attachDebugReport()
-	{
-		return false;
-	}
-
-	@ConfigItem(
 		keyName = TEST_DISCORD,
 		name = "Send test",
 		description = "Tick to post a test message (Scurrius) to the webhook; it unticks itself",
@@ -311,6 +301,45 @@ public interface ChancedConfig extends Config
 		position = 31
 	)
 	default boolean leaguesEnabled()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = SAVE_DEBUG_REPORTS,
+		name = "Save debug reports",
+		description = "After each alert, save what Chanced saw in the last minute to a file on this computer: your HP, "
+			+ "prayers, gear and position, hits on you, and attacks, projectiles, hazards and game messages near you. "
+			+ "Nothing is uploaded. Send one to the plugin author when an alert was wrong",
+		section = debugSection,
+		position = 36
+	)
+	default boolean saveDebugReports()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = COPY_LAST_REPORT,
+		name = "Copy last report",
+		description = "Tick to copy the newest report, then paste it into a Discord message to the plugin author; "
+			+ "it unticks itself",
+		section = debugSection,
+		position = 37
+	)
+	default boolean copyLastReport()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = SHOW_REPORTS_FOLDER,
+		name = "Show reports folder",
+		description = "Tick to show the folder holding the reports in chat; it unticks itself",
+		section = debugSection,
+		position = 38
+	)
+	default boolean showReportsFolder()
 	{
 		return false;
 	}
